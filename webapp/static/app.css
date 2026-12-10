@@ -148,7 +148,8 @@ details.fold>summary:hover h2,details.fold>summary:hover::after{color:var(--ink)
 .p-problem{background:var(--prob-bg);color:var(--prob)}
 .ob:focus-visible{outline:2px solid var(--ready);outline-offset:1px;background:var(--paper)}
 /* Μετρητές «τι εκκρεμεί» (κάνουν και τη δουλειά του υπομνήματος) */
-.ob-sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ob-sum{display:flex;gap:8px;flex-wrap:wrap}
+details.fold>summary:has(.ob-sum){flex-wrap:wrap;gap:6px 10px}
 .ob-chip{--c:var(--muted);--cb:var(--paper);display:inline-flex;align-items:center;gap:6px;
   padding:4px 11px;border-radius:99px;font-size:12.5px;background:var(--cb);color:var(--c)}
 .ob-chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
@@ -157,15 +158,35 @@ details.fold>summary:hover h2,details.fold>summary:hover::after{color:var(--ink)
 .c-problem{--c:var(--prob);--cb:var(--prob-bg)} .c-warning{--c:var(--warn);--cb:var(--warn-bg)}
 .c-ready{--c:var(--ready);--cb:var(--ready-bg)} .c-done{--c:var(--done);--cb:var(--done-bg)}
 /* «Επόμενο βήμα»: η πιο επείγουσα εκτελέσιμη υποχρέωση */
-.ob-next{--c:var(--ready);display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 14px;
-  align-items:center;padding:10px 14px;margin-bottom:12px;border-radius:12px;cursor:pointer;
-  border:1px solid var(--c);border-left:5px solid var(--c);background:var(--card)}
-.ob-next.s-warning{--c:var(--warn)} .ob-next.s-problem{--c:var(--prob)}
-.ob-next:hover,.ob-next:focus-visible{box-shadow:var(--sh-2);outline:none}
+/* Το ΠΡΩΤΟ πράγμα της σελίδας: μεγάλο, στο χρώμα της κατάστασής του (--c/--cb),
+   με γεμάτο κουμπί — όλη η λωρίδα είναι κλικ */
+.ob-next{--c:var(--ready);--cb:var(--ready-bg);display:flex;align-items:center;gap:14px;
+  padding:14px 16px;margin-bottom:10px;border-radius:12px;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));
+  background:linear-gradient(90deg,var(--cb),var(--card) 70%);
+  box-shadow:inset 4px 0 0 var(--c);transition:box-shadow .2s var(--ease)}
+.ob-next.s-warning{--c:var(--warn);--cb:var(--warn-bg)}
+.ob-next.s-problem{--c:var(--prob);--cb:var(--prob-bg)}
+.ob-next:hover,.ob-next:focus-visible{box-shadow:inset 4px 0 0 var(--c),var(--sh-2);outline:none}
+.ob-next:focus-visible{border-color:var(--c)}
+.ob-next-ic{font-size:26px;line-height:1;flex:none}
+.ob-next-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .ob-next-k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--c)}
-.ob-next-t{font-weight:600}
-.ob-next-w{font-family:var(--mono);font-size:12.5px;color:var(--c)}
-@media (max-width:640px){.ob-next{grid-template-columns:1fr}}
+.ob-next-t{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.ob-next-m{font-size:12.5px;color:var(--muted)}
+/* --card πάνω στο --c: λευκό στα φωτεινά θέματα, σκούρο στο σκοτεινό */
+.ob-next-go{flex:none;font-weight:600;font-size:13.5px;color:var(--card);background:var(--c);
+  border-radius:9px;padding:7px 14px;white-space:nowrap}
+@media (max-width:640px){
+  .ob-next{flex-wrap:wrap;gap:8px 10px}
+  .ob-next-ic{display:none}
+  .ob-next-b{flex-basis:100%}
+  /* οι μετρητές κάτω από τον τίτλο — το βελάκι μένει στη γραμμή του τίτλου */
+  details.fold>summary .ob-sum{order:3;flex-basis:100%}
+}
+.ob-bar{margin-bottom:10px}
+.ob-lock{margin-left:auto}
+.ob-clear{color:var(--ready);font-size:16px}
 /* Προαπαιτούμενα/ξεκλειδώματα στο modal: κουμπιά προς εκείνη την υποχρέωση */
 button.dep{font:inherit;cursor:pointer}
 button.dep:hover{text-decoration:underline}
@@ -1915,9 +1936,11 @@ button.pick>span:first-of-type{flex:1}
    κανόνες τα διαβάζουν, οπότε νέα στήλη = μία εγγραφή στο μητρώο + ένα
    ζευγάρι χρωμάτων εδώ. ΚΑΘΑΡΟ CSS, καμία γραμμή JS.
    ═══════════════════════════════════════════════════════════════════════ */
-.obcols{display:grid;gap:14px;align-items:start;
-  grid-template-columns:repeat(3,minmax(0,1fr));max-height:none;overflow:visible}
-@media(max-width:1100px){.obcols{grid-template-columns:1fr}}
+/* auto-fit: 2 στήλες (χωρίς «Πληρωμές», όταν εξοφλούνται αυτόματα) πιάνουν όλο
+   το πλάτος· σε στενή οθόνη πέφτουν η μία κάτω από την άλλη χωρίς @media */
+.obcols{display:grid;gap:10px;align-items:start;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));
+  max-height:none;overflow:visible}
 
 .obcol{--tc:var(--muted);--tc-bg:var(--paper);
   border:1px solid var(--line);border-radius:14px;background:var(--card);
