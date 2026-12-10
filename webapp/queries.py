@@ -601,7 +601,7 @@ def _attendance_row(y, m, eid, d, line, wh_rules) -> dict:
     σταδιακά επεξεργασμένο) να υπερισχύει ανά πεδίο. Ίδιο σχήμα παντού."""
     emp = proj.employments[eid]
     hourly = work_hours.hourly_rate(
-        emp.pay_type, emp.monthly_gross, emp.daily_wage, emp.weekly_hours
+        emp.pay_type, emp.monthly_gross, emp.daily_wage, emp.weekly_hours, date(y, m, 1)
     )
 
     def g(key, default):
@@ -642,7 +642,7 @@ def _attendance_row(y, m, eid, d, line, wh_rules) -> dict:
     }
     for _name, key, cast in SHEET_INPUTS:
         row[key] = cast(g(key, d[key]))
-    row["premium"] = work_hours.pay_supplement(hourly, row, wh_rules)["total"]
+    row["premium"] = work_hours.pay_supplement(hourly, row, wh_rules, date(y, m, 1))["total"]
     # Περίληψη για τον read-only πίνακα
     row["sick_days"] = row["sick_half"] + row["sick_full"]
     row["premium_hours"] = round(
@@ -707,7 +707,7 @@ def attendance_premium(y: int, m: int, eid: str, override: dict | None = None):
     if row is None:
         return None
     rules = config.work_hour_rules_for(date(y, m, 1))
-    br = work_hours.pay_supplement(row["hourly_rate"], row, rules)
+    br = work_hours.pay_supplement(row["hourly_rate"], row, rules, date(y, m, 1))
     return {"row": row, "lines": br["lines"], "total": br["total"]}
 
 
@@ -1222,6 +1222,7 @@ def gift_analysis(kind: str, year: int, month: int | None = None):
             "fmy": g.fmy,
             "net": g.net,
             "efka_employer": 0.0,
+            "explain": g.explain,
             "pay_type": terms.pay_type if terms is not None else "monthly",
             "wage": terms.wage if terms is not None else 0.0,
         }
@@ -2545,7 +2546,7 @@ def _forecast_payroll_result(emp, y: int, m: int):
         if days == 0:
             return None
         day_pay = pe.daily_day_pay(terms.wage, terms.weekly_hours,
-                                   emp.scheduled_days_per_week())
+                                   emp.scheduled_days_per_week(), end)
         return pe.calc_monthly_daily(day_pay, days, emp.children_on(end),
                                      end, rates=rates)
     return pe.calc_monthly(
@@ -2764,12 +2765,13 @@ def hourly_cost_rows(year: int, per_employee: dict, worked: dict,
             h, sure = per_month.get(m, (0.0, True))
             if not h:
                 continue
-            terms = emp.contract_on(date(year, m, monthrange(year, m)[1]))
+            month_end = date(year, m, monthrange(year, m)[1])
+            terms = emp.contract_on(month_end)
             hours += h
             certain += h if sure else 0.0
             wage_hours += h * work_hours.hourly_rate(
                 terms.pay_type, terms.monthly_gross, terms.daily_wage,
-                terms.weekly_hours,
+                terms.weekly_hours, month_end,
             )
         cost = round(sum(parts.values()), 2)
         net = round(net_per_employee.get(eid, 0.0), 2)

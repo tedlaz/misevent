@@ -172,7 +172,8 @@ def case_sick(p):
     """Ασθένεια: το τριήμερο κόβει ΜΙΣΟ ημερομίσθιο/ημέρα, οι υπόλοιπες
     ημέρες κόβονται κατά το επίδομα ΕΦΚΑ. Οι ημέρες ΑΣΦΑΛΙΣΗΣ δεν θίγονται."""
     daily = p["monthly_gross"] / 25.0
-    sick = pe.sick_deduction(daily, p["half_days"], p.get("efka_benefit", 0.0))
+    sick = pe.sick_deduction(daily, p["half_days"], p.get("efka_benefit", 0.0),
+                             date.fromisoformat(p["period_end"]))
     r = pe.calc_monthly(
         p["monthly_gross"], p["children"], date.fromisoformat(p["period_end"]),
         sick=sick,
@@ -238,8 +239,9 @@ def case_hours(p):
     )
     fields = work_hours.sheet_fields_from_buckets(buckets)
     rules = config.work_hour_rules_for(date.fromisoformat(p["on"]))
-    rate = work_hours.hourly_rate("monthly", p["monthly_gross"], 0.0, p["weekly_hours"])
-    sup = work_hours.pay_supplement(rate, fields, rules)
+    on = date.fromisoformat(p["on"])
+    rate = work_hours.hourly_rate("monthly", p["monthly_gross"], 0.0, p["weekly_hours"], on)
+    sup = work_hours.pay_supplement(rate, fields, rules, on)
     out = {k: round(float(v), 4) for k, v in sorted(fields.items()) if v}
     out["hourly_rate"] = round(rate, 4)
     out["supplement_total"] = round(sup["total"], 2)
