@@ -634,8 +634,9 @@ class PayrollMixin:
             emp.monthly_gross,
             emp.daily_wage,
             emp.weekly_hours,
+            period_end,
         )
-        premium = work_hours.pay_supplement(hourly, line, wh_rules)
+        premium = work_hours.pay_supplement(hourly, line, wh_rules, period_end)
         exempt = self.premium_exempt(emp, premium, period_end)
 
         # Κρατήσεις από τα ΚΠΚ των καλύψεων της απασχόλησης (ΕΦΚΑ κύρια
@@ -645,7 +646,7 @@ class PayrollMixin:
             emp.weekly_hours, line.get("month_planned")
         )
         day_pay = pe.daily_day_pay(emp.daily_wage, emp.weekly_hours,
-                                   emp.scheduled_days_per_week())
+                                   emp.scheduled_days_per_week(), period_end)
         # Ημερομίσθιος: αμοιβή ημέρας × ημέρες ΕΡΓΑΣΙΑΣ — οι ημέρες ΕΦΚΑ είναι
         # ανηγμένες σε εξαήμερο (`pe.daily_insurance_days`), όχι ημέρες αμοιβής.
         pay_days = int(line.get("worked", ins_days))
@@ -717,6 +718,12 @@ class PayrollMixin:
             "taxable": res.taxable,
             "fmy": res.fmy,
             "net": res.net,
+            # Πώς υπολογίστηκε κάθε γραμμή (τύποι μισθοδοσίας): πρώτα οι
+            # προσαυξήσεις ωρών, μετά μικτά → κρατήσεις → καθαρά
+            "explain": {
+                **{ln["label"]: ln["explain"] for ln in premium["lines"].values()},
+                **res.explain,
+            },
             # ΤΑ ΠΟΣΟΣΤΑ ΠΟΥ ΧΡΗΣΙΜΟΠΟΙΗΘΗΚΑΝ — χωρίς αυτά ο υπολογισμός δεν
             # είναι ανιχνεύσιμος: το event κρατά ποσά, και μια εκ των υστέρων
             # αλλαγή ΚΠΚ γίνεται αόρατη (βλ. `contribution_drift`).

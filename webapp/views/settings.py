@@ -9,6 +9,7 @@ from io import BytesIO
 
 from flask import Blueprint, abort, render_template, request, send_file
 
+from misevent.domain import payroll_engine as pe
 from misevent.rules import config
 from misevent.rules import obligation_types as ot
 
@@ -232,6 +233,17 @@ def _severance_row(entry):
     }
 
 
+def _formulas_row(entry):
+    """Σύνοψη ενός κειμένου τύπων για τον πίνακα του UI."""
+    lines = [x.strip() for x in entry.source.splitlines()]
+    return {
+        "valid_from": entry.valid_from,
+        "formulas": sum(1 for x in lines if x and not x.startswith(("#", "["))),
+        "sections": sum(1 for x in lines if x.startswith("[")),
+        "repealed": getattr(entry, "repealed", False),
+    }
+
+
 def _mark_current(rows):
     """Σημειώνει (`current`) τη γραμμή που ΙΣΧΥΕΙ την ημερομηνία αναφοράς —
     καμία, αν η πιο πρόσφατη εφαρμοστέα είναι κατάργηση. Επιστρέφει τη γραμμή."""
@@ -270,7 +282,12 @@ def _panel_ctx():
     sev_entries, sev_source = svc.parameter_entries("severance")
     tax_rows = [_tax_row(e) for e in tax_entries]
     sev_rows = [_severance_row(e) for e in sev_entries]
+    fml_entries, fml_source = svc.parameter_entries("formulas")
+    fml_rows = [_formulas_row(e) for e in fml_entries]
     return {
+        "fml_rows": fml_rows,
+        "fml_current": _mark_current(fml_rows),
+        "fml_source": fml_source,
         "families": families,
         "tax_rows": tax_rows,
         "tax_current": _mark_current(tax_rows),
@@ -573,6 +590,48 @@ def tax_modal():
         p=_tax_prefill(entry),
         models=config.TAX_MODELS, model_forms=_tax_model_forms(),
     )
+
+
+@bp.get("/formulas/modal")
+def formulas_modal():
+    """Modal τύπων μισθοδοσίας: ένα κείμενο + ισχύς. Χωρίς `valid_from`
+    προσυμπληρώνεται το κείμενο που ισχύει σήμερα (νέα ισχύς)."""
+    entries, _src = svc.parameter_entries("formulas")
+    vf = request.args.get("valid_from")
+    entry = next((e for e in entries if e.valid_from.isoformat() == vf), None) if vf else None
+    src = entry or next(
+        (e for e in sorted(entries, key=lambda e: e.valid_from, reverse=True)
+         if e.valid_from <= today()), None)
+    return render_template(
+        "partials/_formulas_modal.html",
+        edit=entry is not None,
+        p={"valid_from": entry.valid_from.isoformat() if entry else "",
+           "source": src.source if src else ""},
+    )
+
+
+@bp.post("/formulas/check")
+def formulas_check():
+    """«Έλεγχος» χωρίς αποθήκευση: ΚΑΘΕ ενότητα τρέχει με εισόδους-δείγμα·
+    δείχνει το σφάλμα (γραμμή/στήλη) ή τη δοκιμαστική μισθοδοσία μισθωτού."""
+    try:
+        sample = pe.check_formulas(request.form.get("source", "").replace("\r\n", "\n"))
+    except ValueError as e:
+        return render_template("partials/_formulas_check.html", error=str(e))
+    return render_template("partials/_formulas_check.html", sample=sample)
+
+
+@bp.post("/formulas")
+def formulas_save():
+    def cmd():
+        vf = form_date(request.form, "valid_from")
+        svc.define_formulas(vf, request.form.get("source", ""))
+        return f"Καταχωρήθηκαν τύποι μισθοδοσίας με ισχύ από {vf.strftime('%d/%m/%Y')}"
+
+    ok, msg = run_command(cmd)
+    if ok:
+        return _panel(msg, ok)
+    return _modal_error("partials/_formulas_modal.html", msg, edit=False, p=request.form)
 
 
 @bp.get("/severance/modal")

@@ -100,6 +100,7 @@ class GiftsMixin:
                     subsidy_employee=res.subsidy_employee,
                     subsidy_code=res.subsidy_code,
                     subsidy_employer=res.subsidy_employer,
+                    explain=res.explain,
                 ),
             )
             return res
@@ -160,6 +161,7 @@ class GiftsMixin:
                     subsidy_employee=res.subsidy_employee,
                     subsidy_code=res.subsidy_code,
                     subsidy_employer=res.subsidy_employer,
+                    explain=res.explain,
                 ),
             )
             return res

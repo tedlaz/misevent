@@ -115,6 +115,7 @@
  "define_allowance_rules",
  "define_branch",
  "define_efka_rates",
+ "define_formulas",
  "define_kpk",
  "define_kpk_rates",
  "define_minimum_wage",

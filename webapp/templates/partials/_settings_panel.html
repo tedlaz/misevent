@@ -52,6 +52,7 @@
     {% endfor %}
     <a href="#p-tax">🧾 Φορολογική κλίμακα</a>
     <a href="#p-severance">📤 Αποζημίωση απόλυσης</a>
+    <a href="#p-formulas">🧮 Τύποι μισθοδοσίας</a>
     <a href="#p-chain">🔗 Αλυσίδα υποχρεώσεων</a>
     <a href="#p-kpk">📇 Μητρώο ΚΠΚ</a>
     <a href="#p-file">💾 Αρχείο παραμέτρων</a>
@@ -232,6 +233,49 @@
                 <td class="rt">
                   {% if sev_source == 'events' %}
                     {{ edit_btn(url_for('settings.severance_modal', valid_from=r.valid_from.isoformat())) }}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  {# ---------------------------------------------- Τύποι μισθοδοσίας #}
+  <div class="card pc" id="p-formulas">
+    {% call head("🧮", "Τύποι μισθοδοσίας",
+                 "Οι τύποι που υπολογίζουν μικτά, εισφορές, ΦΜΥ, καθαρά, Δώρα, Επίδομα Αδείας, "
+                 ~ "ωρομίσθιο και προσαυξήσεις — με επεξήγηση κάθε γραμμής στο εκκαθαριστικό. "
+                 ~ "Κάθε περίοδος υπολογίζεται με τους τύπους που ίσχυαν ΤΟΤΕ.",
+                 fml_source, fml_current) %}
+      <button class="run sm-run" hx-get="{{ url_for('settings.formulas_modal') }}"
+              hx-target="#modal-host" hx-swap="innerHTML">➕ Νέα ισχύς</button>
+    {% endcall %}
+    {% if fml_current %}
+      <div class="ptiles">
+        <div class="ptile"><span>Τύποι</span><b>{{ fml_current.formulas }}</b></div>
+        <div class="ptile"><span>Ενότητες</span><b>{{ fml_current.sections }}</b></div>
+      </div>
+    {% endif %}
+    <details class="phist">
+      <summary>Ιστορικό ισχύος <span class="n">{{ fml_rows|length }}</span></summary>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><th>Ισχύς από</th><th class="rt">Τύποι</th>
+            <th class="rt">Ενότητες</th><th></th></tr></thead>
+          <tbody>
+            {% for r in fml_rows|reverse %}
+              <tr class="{{ 'is-cur' if r.current }}{{ ' muted' if r.repealed }}">
+                <td class="mono">{{ r.valid_from|date_gr }}
+                  {%- if r.current %} <span class="pc-tag ok">σε ισχύ</span>{% endif %}
+                  {%- if r.repealed %} <span class="pc-tag warn">⛔ καταργήθηκε</span>{% endif %}</td>
+                <td class="num mono">{{ r.formulas }}</td>
+                <td class="num mono">{{ r.sections }}</td>
+                <td class="rt">
+                  {% if fml_source == 'events' %}
+                    {{ edit_btn(url_for('settings.formulas_modal', valid_from=r.valid_from.isoformat())) }}
                   {% endif %}
                 </td>
               </tr>

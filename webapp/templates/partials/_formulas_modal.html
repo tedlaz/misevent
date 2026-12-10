@@ -1,0 +1,46 @@
+{# Τύποι μισθοδοσίας: ΕΝΑ κείμενο (γλώσσα `domain/formula.py`) + ισχύς.
+   Η οικογένεια είναι `ui_mode="custom"` στο `config.FAMILIES`. Ο «Έλεγχος»
+   τρέχει δοκιμαστικά ΚΑΘΕ ενότητα χωρίς αποθήκευση· η αποθήκευση κάνει τον
+   ίδιο έλεγχο (`define_formulas`) — λάθος τύπος δεν γράφεται ποτέ. #}
+{% set f = form or p %}
+<div class="modal-backdrop">
+  <div class="modal" style="max-width:min(1100px,96vw)">
+    <form hx-post="{{ url_for('settings.formulas_save') }}"
+          hx-target="#set-panel" hx-swap="outerHTML">
+      <div class="mhead">
+        <h3>{{ '✏️' if edit else '➕' }} Τύποι μισθοδοσίας</h3>
+        <span class="muted" style="font-size:12.5px">
+          ισχύουν για περιόδους ΑΠΟ αυτή την ημερομηνία — οι παλιές
+          μισθοδοσίες κρατούν τους τύπους που ίσχυαν τότε</span>
+      </div>
+      <div class="mbody">
+        <div class="frm">
+          <label>Ισχύς από
+            <input type="date" name="valid_from" required
+                   value="{{ f.get('valid_from', '') }}"></label>
+          <label>Τύποι
+            <textarea name="source" rows="26" class="mono" spellcheck="false"
+                      style="white-space:pre;font-size:12.5px">{{ f.get('source', '') }}</textarea>
+            <span class="muted" style="font-size:12px">
+              <b>ΟΝΟΜΑ = έκφραση</b> ή <b>ΣΥΝΑΡΤΗΣΗ(α, β) = έκφραση</b>, μία ανά
+              γραμμή· <b>[ενότητα]</b> για μισθωτό, ημερομίσθιο, Δώρα κ.λπ.·
+              προαιρετική επεξήγηση σε εισαγωγικά με <b>{ΟΝΟΜΑ}</b> ή
+              <b>{ΟΝΟΜΑ:.0%}</b>. Συναρτήσεις: if, round (HALF_UP), min, max,
+              abs, int, floor, ΦΜΥ(φορολογητέο, περίοδοι).</span>
+          </label>
+        </div>
+        <div id="fml-check"></div>
+      </div>
+      <div class="mfoot">
+        <button type="button" class="ghost"
+                hx-get="{{ url_for('settings.modal_close') }}"
+                hx-target="#modal-host" hx-swap="innerHTML">Άκυρο</button>
+        <button type="button" class="ghost"
+                hx-post="{{ url_for('settings.formulas_check') }}"
+                hx-include="closest form" hx-target="#fml-check"
+                hx-swap="innerHTML">🧪 Έλεγχος</button>
+        <button class="run">Αποθήκευση</button>
+      </div>
+    </form>
+  </div>
+</div>

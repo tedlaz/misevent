@@ -1,0 +1,16 @@
+{# Αποτέλεσμα του «Έλεγχος» των τύπων μισθοδοσίας (settings.formulas_check). #}
+{% if error %}
+  <p class="warnbox" style="margin-bottom:0">❌ {{ error }}</p>
+{% else %}
+  <p class="okbox" style="margin-bottom:6px">✅ Όλες οι ενότητες υπολογίζονται.
+    Δοκιμαστική μισθοδοσία μισθωτού (μισθός 1.000 €, 1 ημέρα άνευ, ασθένεια 10 €,
+    προσαυξήσεις 50 €): μικτά <b>{{ sample.gross|money }} €</b> → καθαρά
+    <b>{{ sample.net|money }} €</b></p>
+  <table class="ledger formula-explain">
+    <tbody>
+      {% for name, text in sample.explain.items() %}
+        <tr><td class="lt">{{ name }}</td><td class="lv"><small>{{ text }}</small></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endif %}
