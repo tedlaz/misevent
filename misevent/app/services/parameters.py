@@ -15,6 +15,7 @@ from pathlib import Path
 
 import misevent.rules.config as config
 import misevent.rules.obligation_types as ot
+from misevent.domain import payroll_engine as pe
 from misevent.domain.events import (
     MiscSettingsChanged,
     ObligationExtended,
@@ -22,6 +23,7 @@ from misevent.domain.events import (
     ParametersDefined,
     SubmissionWithdrawn,
 )
+from misevent.domain.formula import FormulaError
 from misevent.domain.money import r2
 
 from ._base import _decode_import, _parse_import_date
@@ -358,8 +360,27 @@ class ParametersMixin:
             self._define_tax_from_entry(entry, valid_from, repealed)
         elif family == "severance":
             self._define_severance_from_entry(entry, valid_from, repealed)
+        elif family == "formulas":
+            self.define_formulas(valid_from or entry.valid_from, entry.source, repealed)
         else:
             raise ValueError(f"Δεν υπάρχει custom διαδρομή για «{family}»")
+
+    def define_formulas(self, valid_from, source, repealed=False):
+        """Τύποι μισθοδοσίας με ημερομηνία ισχύος. Πριν γραφτεί το event, ΚΑΘΕ
+        ενότητα τρέχει δοκιμαστικά (`pe.check_formulas`): λάθος τύπος δεν
+        φτάνει ποτέ σε μισθοδοσία — σκάει εδώ, με γραμμή και στήλη."""
+        self._check_valid_from(valid_from)
+        source = str(source or "").replace("\r\n", "\n")
+        if not source.strip():
+            raise ValueError("Δώστε τους τύπους μισθοδοσίας")
+        try:
+            pe.check_formulas(source)
+        except FormulaError as e:
+            raise ValueError(f"Τύποι μισθοδοσίας — {e}") from None
+        self.store.append(
+            "COMPANY",
+            ParametersDefined("formulas", valid_from, {"source": source}, bool(repealed)),
+        )
 
     def _define_severance_from_entry(self, entry, valid_from=None, repealed=False):
         self.define_severance_rules(
@@ -560,6 +581,8 @@ class ParametersMixin:
                     for f in config.tax_model_param_fields(model)
                 },
             }
+        if family == "formulas":
+            return {"source": entry.source}
         if family == "severance":
             return {
                 "months": [[int(y), int(m)] for y, m in entry.months],
@@ -591,6 +614,8 @@ class ParametersMixin:
                 gift_factor=row.get("gift_factor", 7 / 6),
                 tax_brackets=row.get("tax_brackets") or [],
             )
+        elif family == "formulas":
+            self.define_formulas(valid_from, row.get("source") or "")
         else:
             raise ValueError(f"Δεν υπάρχει custom διαδρομή για «{family}»")
 

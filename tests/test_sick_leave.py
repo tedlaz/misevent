@@ -229,8 +229,9 @@ def test_benefit_split_across_months():
 def test_deduction_math():
     """Η περικοπή = μισό ημερομίσθιο × τριήμερο + επίδομα ΕΦΚΑ."""
     # μισθός 1500 -> ημερομίσθιο 60. 3 μισές = 90. Επίδομα 200 -> 290.
-    assert pe.sick_deduction(60.0, 3, 200.0) == 290.0
-    assert pe.sick_deduction(60.0, 0, 0.0) == 0.0
+    on = date(2026, 1, 30)
+    assert pe.sick_deduction(60.0, 3, 200.0, on) == 290.0
+    assert pe.sick_deduction(60.0, 0, 0.0, on) == 0.0
     print("OK αριθμητική περικοπής")
 
 

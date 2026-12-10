@@ -151,7 +151,8 @@ class SheetsMixin:
             if not month_buckets:
                 continue
             rate = work_hours.hourly_rate(
-                emp.pay_type, emp.monthly_gross, emp.daily_wage, emp.weekly_hours
+                emp.pay_type, emp.monthly_gross, emp.daily_wage, emp.weekly_hours,
+                date(year, month, 1),
             )
             fields = work_hours.sheet_fields_from_buckets(month_buckets)
             out[emp.employment_id] = {
@@ -159,7 +160,8 @@ class SheetsMixin:
                 "hourly_rate": rate,
                 # τα 24 πεδία (κλάση x ημέρα/νύχτα x εργάσιμη/αργία), σε ώρες
                 **fields,
-                "supplement": work_hours.pay_supplement(rate, fields, rules)["total"],
+                "supplement": work_hours.pay_supplement(
+                    rate, fields, rules, date(year, month, 1))["total"],
             }
         return out
 
@@ -198,8 +200,9 @@ class SheetsMixin:
         προγράμματος ↔ κάρτας. Ίδια κατάταξη με το `hours_analysis`, άρα
         ακολουθεί τον τρόπο υπολογισμού του μήνα. Read-only."""
         rules = config.work_hour_rules_for(date(year, month, 1))
+        on = date(year, month, 1)
         rate = work_hours.hourly_rate(
-            emp.pay_type, emp.monthly_gross, emp.daily_wage, emp.weekly_hours
+            emp.pay_type, emp.monthly_gross, emp.daily_wage, emp.weekly_hours, on
         )
         buckets = self._month_buckets(emp, year, month)
         by_day = {}
@@ -208,12 +211,12 @@ class SheetsMixin:
         days = []
         for d in sorted(by_day):
             fields = work_hours.sheet_fields_from_buckets(by_day[d])
-            br = work_hours.pay_supplement(rate, fields, rules)
+            br = work_hours.pay_supplement(rate, fields, rules, on)
             if br["lines"]:
                 days.append({"day": d, "lines": list(br["lines"].values()),
                              "total": br["total"], "premium": br["premium"]})
         br = work_hours.pay_supplement(
-            rate, work_hours.sheet_fields_from_buckets(buckets), rules)
+            rate, work_hours.sheet_fields_from_buckets(buckets), rules, on)
         return {"rate": rate, "days": days, "lines": list(br["lines"].values()),
                 "total": br["total"], "premium": br["premium"]}
 

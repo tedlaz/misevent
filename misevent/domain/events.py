@@ -733,6 +733,9 @@ class GiftCalculated(DomainEvent):
     # Επιδότηση εργοδοτικής εισφοράς νέων ≤25 (ΑΠΔ 107): το `efka_employer`
     # είναι ήδη ΜΕΙΩΜΕΝΟ κατά αυτήν (= ό,τι καταβάλλεται).
     subsidy_employer: float = 0.0
+    # Επεξήγηση των τύπων μισθοδοσίας ({όνομα: "τύπος με τιμές = ποσό"}) —
+    # παλιά events δεν την έχουν.
+    explain: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -753,6 +756,7 @@ class LeaveAllowanceCalculated(DomainEvent):
     subsidy_employee: float = 0.0
     subsidy_code: str = ""
     subsidy_employer: float = 0.0
+    explain: dict = field(default_factory=dict)  # βλ. GiftCalculated.explain
 
 
 # ------------------------------------------------------------- Εταιρεία

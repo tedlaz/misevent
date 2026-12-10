@@ -8,12 +8,12 @@ import misevent.domain.payroll_engine as pe
 
 
 def test_daily_day_pay():
-    w = 41.09
-    assert pe.daily_day_pay(w, 40, 6) == round(w, 4)          # εξαήμερο 6:40
-    assert pe.daily_day_pay(w, 40, 5) == round(w * 1.2, 4)    # πενθήμερο 8ωρο
-    assert pe.daily_day_pay(w, 20, 5) == round(w * 0.6, 4)    # 4ωρο
+    w, on = 41.09, date(2026, 1, 30)
+    assert pe.daily_day_pay(w, 40, 6, on) == round(w, 4)          # εξαήμερο 6:40
+    assert pe.daily_day_pay(w, 40, 5, on) == round(w * 1.2, 4)    # πενθήμερο 8ωρο
+    assert pe.daily_day_pay(w, 20, 5, on) == round(w * 0.6, 4)    # 4ωρο
     # 20ω = μισές αποδοχές της πλήρους, όπως κι αν μοιράζονται στην εβδομάδα
-    assert abs(pe.daily_day_pay(w, 20, 5) * 5 * 2 - pe.daily_day_pay(w, 40, 5) * 5) < 1e-9
+    assert abs(pe.daily_day_pay(w, 20, 5, on) * 5 * 2 - pe.daily_day_pay(w, 40, 5, on) * 5) < 1e-9
 
 
 def test_daily_gift_ratio():

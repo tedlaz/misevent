@@ -13,6 +13,7 @@ from math import ceil, floor
 import misevent.domain.payroll_engine as pe
 import misevent.rules.config as config
 from misevent.domain.events import LeaveCompensationCalculated, LeaveType, SeveranceCalculated
+from misevent.rules.calendar_gr import last_working_day_of_month
 
 from ._base import (
     LEAVE_EXTRA_DAY_YEARS,
@@ -53,7 +54,8 @@ class EntitlementsMixin:
         half, _full, benefit = EntitlementsMixin.sick_line_totals(emp, line, year, month)
         if not half and not benefit:
             return 0.0
-        return pe.sick_deduction(EntitlementsMixin._sick_daily_rate(emp), half, benefit)
+        return pe.sick_deduction(EntitlementsMixin._sick_daily_rate(emp), half, benefit,
+                                 last_working_day_of_month(year, month))
 
     @staticmethod
     def sick_line_totals(emp, line: dict, year: int, month: int) -> tuple[int, int, float]:
@@ -115,7 +117,8 @@ class EntitlementsMixin:
         if half + full <= 0:
             return []
         daily = self._sick_daily_rate(emp)
-        total = pe.r2(daily * (half + full) - pe.sick_deduction(daily, half, benefit))
+        total = pe.r2(daily * (half + full) - pe.sick_deduction(
+            daily, half, benefit, last_working_day_of_month(year, month)))
         if total <= 0:
             return []
         # Ημέρες & βάρη ανά άδεια, από την κατάταξη των ημερών του μήνα
@@ -351,7 +354,7 @@ class EntitlementsMixin:
         if emp.pay_type == "daily":
             dpw = emp.weekly_system or 5
             comp_days = round(leave_days * dpw / 5, 2)
-            daily = pe.daily_day_pay(emp.daily_wage, emp.weekly_hours, dpw)
+            daily = pe.daily_day_pay(emp.daily_wage, emp.weekly_hours, dpw, term)
         else:
             comp_days = round(leave_days * 6 / 5, 2)
             daily = emp.monthly_gross / 25.0

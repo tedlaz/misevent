@@ -36,7 +36,7 @@ def by_rate(buckets):
 def supplement(buckets, rate=10.0):
     """Συνολικές επιπλέον αμοιβές των buckets με δεδομένο ωρομίσθιο."""
     fields = wh.sheet_fields_from_buckets(buckets)
-    return wh.pay_supplement(rate, fields, RULES)["total"]
+    return wh.pay_supplement(rate, fields, RULES, date(2026, 1, 1))["total"]
 
 
 def test_normal_week_no_premiums():
@@ -219,10 +219,11 @@ def test_multiplicative_class_daytype():
 
 def test_hourly_rate():
     """Κανονικό ωρομίσθιο: μισθός/25 x 6/40 (πλήρης), ημερομίσθιο x 6/40."""
-    assert wh.hourly_rate("monthly", 1000.0, 0, 40) == 6.0
-    assert wh.hourly_rate("daily", 0, 40.0, 40) == 6.0
+    on = date(2026, 1, 1)
+    assert wh.hourly_rate("monthly", 1000.0, 0, 40, on) == 6.0
+    assert wh.hourly_rate("daily", 0, 40.0, 40, on) == 6.0
     # μερική 20ω: ο (μικρότερος) μισθός αντιστοιχεί σε 20 ώρες/εβδομάδα
-    assert wh.hourly_rate("monthly", 500.0, 0, 20) == 6.0
+    assert wh.hourly_rate("monthly", 500.0, 0, 20, on) == 6.0
     print("OK κανονικό ωρομίσθιο")
 
 

@@ -62,9 +62,10 @@ def test_breakdown_splits_hour_value_class_and_night():
     from misevent.rules import config
     from webapp.queries import _premium_breakdown
 
-    rate = hourly_rate("monthly", 1000.0, 0.0, 40.0)
+    on = date(2026, 2, 1)
+    rate = hourly_rate("monthly", 1000.0, 0.0, 40.0, on)
     sup = pay_supplement(
-        rate, {"normal_n": 1, "overwork_n": 1}, config.work_hour_rules_for(date(2026, 2, 1))
+        rate, {"normal_n": 1, "overwork_n": 1}, config.work_hour_rules_for(on), on
     )
     assert sup["premium"] == 4.50  # 1,50 + 1,20 + 1,80
     a = {"premium_lines": sup["lines"], "hourly_rate": rate}
@@ -92,7 +93,8 @@ def test_breakdown_splits_insured_and_exempt():
     from misevent.rules import config
     from webapp.queries import _premium_breakdown
 
-    sup = pay_supplement(6.0, {"overwork_n": 1}, config.work_hour_rules_for(date(2026, 2, 1)))
+    on = date(2026, 2, 1)
+    sup = pay_supplement(6.0, {"overwork_n": 1}, config.work_hour_rules_for(on), on)
     a = {"premium_lines": sup["lines"], "hourly_rate": 6.0}
     row = _premium_breakdown({**a, "premium_exempt": 3.0}, 2026, 2)[0]["rows"][0]
     assert (row["insured"], row["exempt"]) == (6.00, 3.00)

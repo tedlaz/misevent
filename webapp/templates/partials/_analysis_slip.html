@@ -546,5 +546,18 @@
         </tr>
       </tbody>
     </table>
+
+    {# ---- Πώς υπολογίστηκε: οι γραμμές των τύπων μισθοδοσίας (σελίδα
+       «Παράμετροι» → «Τύποι μισθοδοσίας»). Παλιά events δεν την έχουν. #}
+    {% if a.explain %}
+    <div class="grp-label">Πώς υπολογίστηκε</div>
+    <table class="ledger formula-explain">
+      <tbody>
+        {% for name, text in a.explain.items() %}
+        <tr><td class="lt">{{ name }}</td><td class="lv"><small>{{ text }}</small></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
   </div>
 </details>

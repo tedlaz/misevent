@@ -45,6 +45,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from misevent.domain import payroll_engine as pe
 from misevent.rules.calendar_gr import public_holidays
 from misevent.rules.config import WorkHourRules, work_hour_rules_for
 
@@ -184,14 +185,18 @@ def classify_shifts(
 
 
 def hourly_rate(
-    pay_type: str, monthly_gross: float, daily_wage: float, weekly_hours: float
+    pay_type: str, monthly_gross: float, daily_wage: float, weekly_hours: float,
+    on: date,
 ) -> float:
     """Το ΚΑΝΟΝΙΚΟ ωρομίσθιο (parousies.md: μισθός / 25 x 6 / 40 για πλήρη
-    απασχόληση — γενικεύεται στις συμβατικές εβδομαδιαίες ώρες)."""
-    if pay_type == "daily":
-        return round(daily_wage * 6.0 / 40.0, 4)
-    wk = weekly_hours or 40.0
-    return round(monthly_gross / 25.0 * 6.0 / wk, 4)
+    απασχόληση — γενικεύεται στις συμβατικές εβδομαδιαίες ώρες). Ο τύπος
+    ζει στους τύπους μισθοδοσίας (ενότητα `[ωρομίσθιο]`) που ισχύουν την `on`."""
+    return pe.formula_value("ωρομίσθιο", "ΩΡΟΜΙΣΘΙΟ", {
+        "ΗΜΕΡΟΜΙΣΘΙΟΣ": int(pay_type == "daily"),
+        "ΜΙΣΘΟΣ": monthly_gross or 0.0,
+        "ΗΜΕΡΟΜΙΣΘΙΟ": daily_wage or 0.0,
+        "ΩΡΕΣ_ΕΒΔΟΜΑΔΑΣ": weekly_hours or 40.0,
+    }, on)
 
 
 # ------------------------------------------------- Πεδία συγκεντρωτικού
@@ -275,7 +280,7 @@ def class_rate(cls: str, hourly: float, rules: WorkHourRules) -> float:
     return round(hourly * (1.0 + _class_pct(rules)[cls]), 4)
 
 
-def pay_supplement(rate: float, hours: dict, rules: WorkHourRules) -> dict:
+def pay_supplement(rate: float, hours: dict, rules: WorkHourRules, on: date) -> dict:
     """Γραμμές επιπλέον αμοιβών από τα 24 πεδία ωρών του φύλλου.
 
     Επιστρέφει {"lines": {field: {label, hours, mult, amount, premium}},
@@ -291,17 +296,26 @@ def pay_supplement(rate: float, hours: dict, rules: WorkHourRules) -> dict:
         h = float(hours.get(f, 0) or 0)
         if h <= 0:
             continue
-        mult = field_multiplier(f, rules)
-        if mult <= 0:
-            continue
         cls = next(c for c in RATE_CLASSES if f.startswith(c))
         variant = f[len(cls) :]
         night, holiday = VARIANTS[variant]
+        # Συντελεστής, ποσό και καθαρή προσαύξηση: ενότητα `[προσαύξηση]` των
+        # τύπων μισθοδοσίας που ισχύουν την `on`.
+        v, notes = pe.formula_values("προσαύξηση", {
+            "ΩΡΟΜΙΣΘΙΟ": rate,
+            "ΩΡΕΣ": h,
+            "ΠΟΣΟΣΤΟ_ΚΛΑΣΗΣ": _class_pct(rules)[cls],
+            "ΕΝΤΟΣ_ΩΡΑΡΙΟΥ": int(cls == "normal"),
+            "ΝΥΧΤΑ": int(night),
+            "ΑΡΓΙΑ": int(holiday),
+            "ΠΡΟΣΑΥΞΗΣΗ_ΝΥΧΤΑΣ": rules.night_premium,
+            "ΠΡΟΣΑΥΞΗΣΗ_ΑΡΓΙΑΣ": rules.holiday_premium,
+        }, on, ["ΣΥΝΤΕΛΕΣΤΗΣ", "ΠΟΣΟ", "ΚΑΘΑΡΗ_ΠΡΟΣΑΥΞΗΣΗ"])
+        if v["ΣΥΝΤΕΛΕΣΤΗΣ"] <= 0:
+            continue
         label = RATE_LABELS[cls]
         if variant:
             label += f" ({VARIANT_LABELS[variant]})"
-        amount = round(rate * mult * h, 2)
-        plain = 0.0 if cls == "normal" else round(rate * h, 2)
         lines[f] = {
             "label": label,
             "cls": cls,
@@ -309,9 +323,10 @@ def pay_supplement(rate: float, hours: dict, rules: WorkHourRules) -> dict:
             "night": night,
             "holiday": holiday,
             "hours": round(h, 2),
-            "mult": round(mult, 4),
-            "amount": amount,
-            "premium": round(max(amount - plain, 0.0), 2),
+            "mult": float(round(v["ΣΥΝΤΕΛΕΣΤΗΣ"], 4)),
+            "amount": pe.r2(v["ΠΟΣΟ"]),
+            "premium": pe.r2(v["ΚΑΘΑΡΗ_ΠΡΟΣΑΥΞΗΣΗ"]),
+            "explain": notes.get("ΠΟΣΟ", ""),
         }
     return {
         "lines": lines,

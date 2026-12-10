@@ -183,6 +183,10 @@ button.run.danger{background:var(--prob)}
 .warnbox{background:var(--prob-bg);border:1px solid var(--prob);color:var(--prob);
   border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;
   margin:8px 0}
+/* Επιτυχία ελέγχου (π.χ. «Έλεγχος» τύπων μισθοδοσίας) */
+.okbox{background:var(--ready-bg);border:1px solid var(--ready);color:var(--ready);
+  border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;
+  margin:8px 0}
 /* Κλεισμένη περίοδος: ίδιο μωβ με τις κλειδωμένες ζώνες των grid */
 .warnbox.closedbox{background:#F1EAFA;border-color:#9771C9;color:#5F4788}
 button.ghost,a.ghost,label.ghost{font:inherit;border:1px solid var(--line);

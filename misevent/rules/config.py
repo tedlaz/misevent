@@ -16,6 +16,7 @@ projection ενημερώνει το παρόν module μέσω set_overrides() 
 
 from dataclasses import dataclass, field, fields
 from datetime import date
+from pathlib import Path
 
 TRIENNIUM_FREEZE_START = date(2012, 2, 14)
 TRIENNIUM_FREEZE_RESUME = date(2024, 1, 1)
@@ -1162,6 +1163,31 @@ def work_hour_rules_for(d: date) -> WorkHourRules:
     return _pick("work_hours", d, f"Δεν υπάρχουν κανόνες ωρών εργασίας για {gr_date(d)}")
 
 
+@dataclass(frozen=True)
+class Formulas:
+    """ΤΥΠΟΙ ΜΙΣΘΟΔΟΣΙΑΣ: το κείμενο που υπολογίζει μικτά, κρατήσεις, Δώρα και
+    Επίδομα (γλώσσα `domain/formula.py`, εκτελεστής `payroll_engine`). Νέος
+    τύπος = νέα γραμμή με ημερομηνία ισχύος: οι παλιές περίοδοι κρατούν τους
+    παλιούς τύπους."""
+
+    valid_from: date
+    source: str
+    repealed: bool = False
+
+
+# Οι προτεινόμενοι τύποι ζουν σε ΑΡΧΕΙΟ ΚΕΙΜΕΝΟΥ δίπλα σε αυτό (αναγνώσιμο,
+# με σχόλια)· το `data/init_parameters.json` κουβαλά το ίδιο κείμενο
+# (το επιβάλλει το `tests/test_formulas_engine.py`).
+DEFAULT_FORMULAS_FILE = Path(__file__).with_name("formulas.txt")
+FORMULAS_HISTORY = [
+    Formulas(date(2019, 1, 1), DEFAULT_FORMULAS_FILE.read_text(encoding="utf-8")),
+]
+
+
+def formulas_for(d: date) -> Formulas:
+    return _pick("formulas", d, f"Δεν υπάρχουν τύποι μισθοδοσίας για {gr_date(d)}")
+
+
 # ================================================= ΜΗΤΡΩΟ ΟΙΚΟΓΕΝΕΙΩΝ ΠΑΡΑΜΕΤΡΩΝ
 #
 # ΜΙΑ ΔΗΛΩΤΙΚΗ ΕΓΓΡΑΦΗ ΑΝΑ ΟΙΚΟΓΕΝΕΙΑ — κατά το πρότυπο του
@@ -1383,6 +1409,19 @@ FAMILIES: dict[str, ParamFamily] = {f.key: f for f in [
             if v.get("night_start", 0) != v.get("night_end", 0)
             else "Η έναρξη και η λήξη της νύχτας δεν μπορούν να ταυτίζονται"
         ),
+    ),
+    ParamFamily(
+        "formulas", "Τύποι μισθοδοσίας", Formulas,
+        FORMULAS_HISTORY,
+        # ΟΧΙ critical: εγκαταστάσεις χωρίς events τύπων τρέχουν με τους
+        # προτεινόμενους (`effective_entries`) αντί να μπλοκάρουν τη μισθοδοσία.
+        # Δικό του modal: ένα κείμενο τύπων με έλεγχο πριν την αποθήκευση.
+        ui_mode="custom",
+        note="οι τύποι που υπολογίζουν μικτά, εισφορές, ΦΜΥ, καθαρά, Δώρα και "
+             "Επίδομα Αδείας — με επεξήγηση κάθε γραμμής στο εκκαθαριστικό",
+        # `ui=False`: το κείμενο το ζωγραφίζει το δικό του modal (όπως τα
+        # κλιμάκια ΦΜΥ) — το kind δεν χρησιμοποιείται.
+        fields=(_pf("source", "Τύποι", "money", ui=False),),
     ),
     ParamFamily(
         "childcare", "Μειωμένο ωράριο φροντίδας τέκνου", ChildcareRules,
